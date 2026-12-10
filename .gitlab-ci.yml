@@ -1,0 +1,31 @@
+# GitLab CI: pruebas (datos+Java) + espejo GitLab -> GitHub (ver docs/MIRROR.md).
+# Pieza 2/2 del espejo bidireccional:
+#   GitHub -> GitLab : workflow mirror-a-gitlab de GitHub Actions
+#   GitLab -> GitHub : el trabajo "mirror-a-github" de abajo (+ sondeo en GitHub Actions)
+# Requiere la variable de CI GH_MIRROR_TOKEN (PAT de GitHub con scope repo).
+# Anti-bucles: si GitHub ya tiene esos commits, push = "Everything up-to-date".
+image: eclipse-temurin:21-jdk
+stages: [probar, mirror]
+
+probar:
+  stage: probar
+  script:
+    - apt-get update -qq && apt-get install -y -qq python3
+    # La bateria .NET completa se verifica en GitHub Actions (build.yml) y en
+    # local (probar-todo.sh). Aqui: datos + Java (javac, sin Maven).
+    - chmod +x probar-todo.sh herramientas/*.py
+    - ./probar-todo.sh datos-java
+
+mirror-a-github:
+  stage: mirror
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - |
+      if [ -z "$GH_MIRROR_TOKEN" ]; then
+        echo "AVISO: falta la variable GH_MIRROR_TOKEN; espejo omitido (configurala, ver docs/MIRROR.md)."; exit 0;
+      fi
+      git remote add githubmirror "https://x-access-token:${GH_MIRROR_TOKEN}@github.com/BENDER35/paginas-amarillas-policia-local-quintana-de-la-serena.git"
+      git push githubmirror --all
+      git push githubmirror --tags
+      echo "Espejo GitLab -> GitHub hecho: $(git rev-parse --short HEAD)"

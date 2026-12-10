@@ -1,0 +1,8 @@
+dotnet/bin/
+dotnet/obj/
+java/target/
+*.zip
+sos_out/
+build-test/
+artefacto-windows/
+paquete/
